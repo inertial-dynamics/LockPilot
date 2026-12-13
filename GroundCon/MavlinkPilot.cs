@@ -1,0 +1,208 @@
+using Asv.Common;
+using Asv.IO;
+using Asv.Mavlink;
+using Asv.Mavlink.Common;
+using Asv.Mavlink.Minimal;
+using R3;
+
+namespace GroundCon;
+
+sealed class MavlinkPilot : IDisposable
+{
+    readonly AppSettings.MavlinkSettings m_Settings;
+    readonly IProtocolRouter m_Router;
+    readonly PacketSequenceCalculator m_Sequence = new();
+
+    public MavlinkPilot(AppSettings settings)
+    {
+        m_Settings = settings.Mavlink;
+        Status = $"waiting on UDP {m_Settings.Port}";
+
+        var messageFactory = MavlinkV2Protocol.CreateMessageFactory();
+        var protocol = Protocol.Create(builder =>
+        {
+            builder.PortTypes.RegisterUdpPort();
+            builder.RegisterMavlinkV2Protocol(messageFactory);
+        });
+        m_Router = protocol.CreateRouter("GroundCon");
+        m_Router.AddUdpPort(port =>
+        {
+            port.Host = "0.0.0.0";
+            port.Port = m_Settings.Port;
+        });
+
+        var context = new CoreServices(m_Sequence, m_Router, protocol, messageFactory);
+        var identity = new MavlinkIdentity(m_Settings.SystemId, m_Settings.ComponentId);
+        StartGcs(identity, context);
+
+        FindVehicle(identity, context);
+        RepeatOverridePeriodically();
+    }
+
+    IServerDevice m_Gcs;
+
+    private void StartGcs(MavlinkIdentity identity, CoreServices context)
+    {
+        m_Gcs = ServerDevice.Create(identity, context, builder =>
+        {
+            builder.RegisterHeartbeat(new() { HeartbeatRateMs = m_Settings.SendPeriodMs });
+        });
+        var heartbeat = m_Gcs.GetHeartbeat();
+        heartbeat.Set(heartbeat =>
+        {
+            heartbeat.Type = MavType.MavTypeGcs;
+            heartbeat.Autopilot = MavAutopilot.MavAutopilotInvalid;
+        });
+        m_Gcs.Start();
+    }
+
+    HeartbeatClient m_Vehicle;
+    readonly CompositeDisposable m_Subscriptions = [];
+
+    private void FindVehicle(MavlinkIdentity identity, CoreServices context)
+    {
+        m_Router.OnRxMessage
+            .OfType<IProtocolMessage, HeartbeatPacket>()
+            .Where(packet => packet.Payload.Autopilot != MavAutopilot.MavAutopilotInvalid)
+            .Take(1)
+            .Subscribe(packet =>
+            {
+                var clientIdentity = new MavlinkClientIdentity(identity, packet.FullId);
+                m_Vehicle = new(clientIdentity, new(), context);
+                OnVehicleFound();
+            })
+            .AddTo(m_Subscriptions);
+    }
+
+    private void OnVehicleFound()
+    {
+        m_Vehicle.Link.State
+            .CombineLatest(m_Vehicle.RawHeartbeat, (link, heartbeat) => FormatStatus(link, heartbeat))
+            .DistinctUntilChanged()
+            .Subscribe(status =>
+            {
+                Status = status;
+                StatusChanged?.Invoke();
+            })
+            .AddTo(m_Subscriptions);
+    }
+
+    private string FormatStatus(LinkState link, HeartbeatPayload heartbeat)
+    {
+        var name = $"sys {m_Vehicle.Identity.Target.SystemId}";
+        if (heartbeat == null)
+        {
+            return $"{name} connecting";
+        }
+        if (link == LinkState.Disconnected)
+        {
+            return $"{name} disconnected";
+        }
+        var armed = heartbeat.BaseMode.HasFlag(MavModeFlag.MavModeFlagSafetyArmed);
+        return $"{name} {(armed ? "armed" : "disarmed")}";
+    }
+
+    private void RepeatOverridePeriodically()
+    {
+        Observable.Interval(TimeSpan.FromMilliseconds(m_Settings.SendPeriodMs))
+            .SubscribeAwait(async (_, _) => await RepeatOverride())
+            .AddTo(m_Subscriptions);
+    }
+
+    public string Status { get; private set; }
+
+    public event Action StatusChanged;
+
+    public async Task Pitch(int direction) => await Move(Math.Sign(direction), null, direction != 0);
+
+    public async Task Yaw(int direction) => await Move(null, Math.Sign(direction), direction != 0);
+
+    readonly AsyncLock m_Lock = new();
+    int m_Pitch;
+    int m_Yaw;
+    bool m_Overriding;
+
+    public async Task Release()
+    {
+        using (await m_Lock.LockAsync())
+        {
+            m_Pitch = 0;
+            m_Yaw = 0;
+            m_Overriding = false;
+            await SendOverride(0, 0);
+        }
+    }
+
+    private async Task Move(int? pitch, int? yaw, bool engage)
+    {
+        using (await m_Lock.LockAsync())
+        {
+            if (engage || m_Overriding)
+            {
+                m_Pitch = pitch ?? m_Pitch;
+                m_Yaw = yaw ?? m_Yaw;
+                m_Overriding = true;
+                await SendSticks();
+            }
+        }
+    }
+
+    private async Task RepeatOverride()
+    {
+        using (await m_Lock.LockAsync())
+        {
+            if (m_Overriding)
+            {
+                await SendSticks();
+            }
+        }
+    }
+
+    private async Task SendSticks() => await SendOverride((ushort)(1500 + m_Pitch * m_Settings.PitchStickPwm), (ushort)(1500 + m_Yaw * m_Settings.YawStickPwm));
+
+    private async Task SendOverride(ushort pitchPwm, ushort yawPwm)
+    {
+        if (m_Vehicle == null)
+        {
+            return;
+        }
+
+        var packet = new RcChannelsOverridePacket
+        {
+            SystemId = m_Settings.SystemId,
+            ComponentId = m_Settings.ComponentId,
+            Sequence = m_Sequence.GetNextSequenceNumber(),
+            Payload =
+            {
+                TargetSystem = m_Vehicle.Identity.Target.SystemId,
+                TargetComponent = m_Vehicle.Identity.Target.ComponentId,
+                Chan1Raw = ushort.MaxValue,
+                Chan2Raw = pitchPwm,
+                Chan3Raw = 1500,
+                Chan4Raw = yawPwm,
+                Chan5Raw = ushort.MaxValue,
+                Chan6Raw = ushort.MaxValue,
+                Chan7Raw = ushort.MaxValue,
+                Chan8Raw = ushort.MaxValue
+            }
+        };
+        await m_Router.Send(packet);
+    }
+
+    public void Dispose()
+    {
+        m_Subscriptions.Dispose();
+        m_Gcs.Dispose();
+        if (m_Overriding && m_Vehicle != null)
+        {
+            var releasedTask = m_Router.Ports[0].OnTxMessage
+                .OfType<IProtocolMessage, RcChannelsOverridePacket>()
+                .Where(packet => packet.Payload.Chan2Raw == 0)
+                .FirstAsync();
+            _ = Release();
+            releasedTask.Wait(TimeSpan.FromSeconds(1));
+        }
+        m_Vehicle?.Dispose();
+        m_Router.Dispose();
+    }
+}
