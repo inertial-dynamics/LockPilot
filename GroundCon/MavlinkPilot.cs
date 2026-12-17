@@ -37,7 +37,7 @@ sealed class MavlinkPilot : IDisposable
         StartGcs(identity, context);
 
         FindVehicle(identity, context);
-        RepeatOverridePeriodically();
+        RepeatRcOverridePeriodically();
     }
 
     IServerDevice m_Gcs;
@@ -163,10 +163,10 @@ sealed class MavlinkPilot : IDisposable
         return $"{name} {(armed ? "armed" : "disarmed")}";
     }
 
-    private void RepeatOverridePeriodically()
+    private void RepeatRcOverridePeriodically()
     {
         Observable.Interval(TimeSpan.FromMilliseconds(m_Settings.SendPeriodMs))
-            .SubscribeAwait(async (_, _) => await RepeatOverride())
+            .SubscribeAwait(async (_, _) => await RepeatRcOverride())
             .AddTo(m_Subscriptions);
     }
 
@@ -181,16 +181,16 @@ sealed class MavlinkPilot : IDisposable
     readonly AsyncLock m_Lock = new();
     int m_Pitch;
     int m_Yaw;
-    bool m_Overriding;
+    bool m_RcOverriding;
 
-    public async Task Release()
+    public async Task ReleaseRcOverride()
     {
         using (await m_Lock.LockAsync())
         {
             m_Pitch = 0;
             m_Yaw = 0;
-            m_Overriding = false;
-            await SendOverride(0, 0);
+            m_RcOverriding = false;
+            await SendRcOverride(0, 0);
         }
     }
 
@@ -198,30 +198,30 @@ sealed class MavlinkPilot : IDisposable
     {
         using (await m_Lock.LockAsync())
         {
-            if (engage || m_Overriding)
+            if (engage || m_RcOverriding)
             {
                 m_Pitch = pitch ?? m_Pitch;
                 m_Yaw = yaw ?? m_Yaw;
-                m_Overriding = true;
+                m_RcOverriding = true;
                 await SendSticks();
             }
         }
     }
 
-    private async Task RepeatOverride()
+    private async Task RepeatRcOverride()
     {
         using (await m_Lock.LockAsync())
         {
-            if (m_Overriding)
+            if (m_RcOverriding)
             {
                 await SendSticks();
             }
         }
     }
 
-    private async Task SendSticks() => await SendOverride((ushort)(1500 + m_Pitch * m_Settings.PitchStickPwm), (ushort)(1500 + m_Yaw * m_Settings.YawStickPwm));
+    private async Task SendSticks() => await SendRcOverride((ushort)(1500 + m_Pitch * m_Settings.PitchStickPwm), (ushort)(1500 + m_Yaw * m_Settings.YawStickPwm));
 
-    private async Task SendOverride(ushort pitchPwm, ushort yawPwm)
+    private async Task SendRcOverride(ushort pitchPwm, ushort yawPwm)
     {
         if (m_Vehicle == null)
         {
@@ -254,13 +254,13 @@ sealed class MavlinkPilot : IDisposable
     {
         m_Subscriptions.Dispose();
         m_Gcs.Dispose();
-        if (m_Overriding && m_Vehicle != null)
+        if (m_RcOverriding && m_Vehicle != null)
         {
             var releasedTask = m_Router.Ports[0].OnTxMessage
                 .OfType<IProtocolMessage, RcChannelsOverridePacket>()
                 .Where(packet => packet.Payload.Chan2Raw == 0)
                 .FirstAsync();
-            _ = Release();
+            _ = ReleaseRcOverride();
             releasedTask.Wait(TimeSpan.FromSeconds(1));
         }
         if (m_TelemetryRequested && m_Vehicle != null)
