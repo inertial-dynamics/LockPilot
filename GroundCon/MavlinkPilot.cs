@@ -89,7 +89,11 @@ sealed class MavlinkPilot : IDisposable
 
         m_Vehicle.Link.State
             .Where(link => link == LinkState.Connected)
-            .SubscribeAwait(async (_, _) => await RequestTelemetry())
+            .SubscribeAwait(async (_, _) =>
+            {
+                await SetStabilizeMode();
+                await RequestTelemetry();
+            })
             .AddTo(m_Subscriptions);
 
         var attitudePackets = VehiclePackets<AttitudeQuaternionPacket>().Select(packet => packet.Payload);
@@ -108,6 +112,8 @@ sealed class MavlinkPilot : IDisposable
     private Observable<T> VehiclePackets<T>() where T : MavlinkMessage => m_Router.OnRxMessage
         .OfType<IProtocolMessage, T>()
         .Where(packet => packet.SystemId == m_Vehicle.Identity.Target.SystemId && packet.ComponentId == m_Vehicle.Identity.Target.ComponentId);
+
+    private async Task SetStabilizeMode() => await SendCommand(MavCmd.MavCmdDoSetMode, (float)MavModeFlag.MavModeFlagCustomModeEnabled, 0);
 
     bool m_TelemetryRequested;
 
