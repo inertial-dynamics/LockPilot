@@ -96,6 +96,17 @@ sealed class MavlinkPilot : IDisposable
             })
             .AddTo(m_Subscriptions);
 
+        m_Vehicle.RawHeartbeat
+            .Where(heartbeat => heartbeat != null)
+            .Select(heartbeat => heartbeat.BaseMode.HasFlag(MavModeFlag.MavModeFlagSafetyArmed))
+            .DistinctUntilChanged()
+            .Subscribe(armed =>
+            {
+                IsArmed = armed;
+                ArmedChanged?.Invoke();
+            })
+            .AddTo(m_Subscriptions);
+
         var attitudePackets = VehiclePackets<AttitudeQuaternionPacket>().Select(packet => packet.Payload);
         var positionPackets = VehiclePackets<LocalPositionNedPacket>().Select(packet => packet.Payload);
         attitudePackets
@@ -132,6 +143,18 @@ sealed class MavlinkPilot : IDisposable
     }
 
     private async Task RequestMessageInterval(int messageId, int periodMks) => await SendCommand(MavCmd.MavCmdSetMessageInterval, messageId, periodMks);
+
+    public bool IsArmed { get; private set; }
+
+    public event Action ArmedChanged;
+
+    public async Task ToggleArm()
+    {
+        if (m_Vehicle != null)
+        {
+            await SendCommand(MavCmd.MavCmdComponentArmDisarm, !IsArmed ? 1 : 0);
+        }
+    }
 
     private async Task SendCommand(MavCmd command, float param1 = 0, float param2 = 0)
     {
