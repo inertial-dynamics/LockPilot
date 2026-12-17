@@ -38,6 +38,7 @@ sealed class MainViewModel : Screen, IDisposable
         }
         m_MavlinkPilot = new(m_Settings);
         m_MavlinkPilot.StatusChanged += MavlinkPilot_StatusChanged;
+        m_MavlinkPilot.AngleOfAttackChanged += MavlinkPilot_AngleOfAttackChanged;
 
         m_OverlayTask = Task.Run(ReceiveOverlay);
         m_RtpTask = Task.Run(ReceiveRtp);
@@ -66,6 +67,7 @@ sealed class MainViewModel : Screen, IDisposable
         m_RtpReceiver.Dispose();
         m_ReceiveToken.Dispose();
         m_MavlinkPilot.StatusChanged -= MavlinkPilot_StatusChanged;
+        m_MavlinkPilot.AngleOfAttackChanged -= MavlinkPilot_AngleOfAttackChanged;
         m_MavlinkPilot.Dispose();
 
         m_Disposed = true;
@@ -178,6 +180,10 @@ sealed class MainViewModel : Screen, IDisposable
     public async Task Release() => await m_MavlinkPilot.Release();
 
     private void MavlinkPilot_StatusChanged() => Dispatcher.UIThread.Post(() => NotifyOfPropertyChange(nameof(MavlinkStatus)));
+
+    public string AngleOfAttackLabel => $"AoA: {m_MavlinkPilot.AngleOfAttack?.ToString("F1") ?? "—"}°";
+
+    private void MavlinkPilot_AngleOfAttackChanged() => Dispatcher.UIThread.Post(() => NotifyOfPropertyChange(nameof(AngleOfAttackLabel)));
 
     string m_YoloElapsedLabel;
 
