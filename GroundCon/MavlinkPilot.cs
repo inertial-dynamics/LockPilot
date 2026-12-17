@@ -29,6 +29,7 @@ sealed class MavlinkPilot : IDisposable
         {
             port.Host = "0.0.0.0";
             port.Port = m_Settings.Port;
+            port.ReadEmptyLoopDelayMs = 1;
         });
 
         var context = new CoreServices(m_Sequence, m_Router, protocol, messageFactory);
