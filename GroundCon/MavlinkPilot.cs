@@ -103,7 +103,7 @@ sealed class MavlinkPilot : IDisposable
             .Subscribe(armed =>
             {
                 IsArmed = armed;
-                ArmedChanged?.Invoke();
+                IsArmedChanged?.Invoke();
             })
             .AddTo(m_Subscriptions);
 
@@ -146,7 +146,7 @@ sealed class MavlinkPilot : IDisposable
 
     public bool IsArmed { get; private set; }
 
-    public event Action ArmedChanged;
+    public event Action IsArmedChanged;
 
     public async Task ToggleArm()
     {
