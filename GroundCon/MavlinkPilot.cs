@@ -88,6 +88,10 @@ sealed class MavlinkPilot : IDisposable
             .AddTo(m_Subscriptions);
     }
 
+    public double? AngleOfAttack { get; private set; }
+
+    public event Action AngleOfAttackChanged;
+
     private string FormatStatus(LinkState link, HeartbeatPayload heartbeat)
     {
         var name = $"sys {m_Vehicle.Identity.Target.SystemId}";
