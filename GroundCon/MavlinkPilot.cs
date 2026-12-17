@@ -86,6 +86,62 @@ sealed class MavlinkPilot : IDisposable
                 StatusChanged?.Invoke();
             })
             .AddTo(m_Subscriptions);
+
+        m_Vehicle.Link.State
+            .Where(link => link == LinkState.Connected)
+            .SubscribeAwait(async (_, _) => await RequestTelemetry())
+            .AddTo(m_Subscriptions);
+
+        var attitudePackets = VehiclePackets<AttitudeQuaternionPacket>().Select(packet => packet.Payload);
+        var positionPackets = VehiclePackets<LocalPositionNedPacket>().Select(packet => packet.Payload);
+        attitudePackets
+            .CombineLatest(positionPackets, (attitude, position) => FlightAngles.AngleOfAttack(attitude.Q1, attitude.Q2, attitude.Q3, attitude.Q4, position.Vx, position.Vy, position.Vz,
+                m_Settings.MinAngleOfAttackSpeed))
+            .Subscribe(angle =>
+            {
+                AngleOfAttack = angle;
+                AngleOfAttackChanged?.Invoke();
+            })
+            .AddTo(m_Subscriptions);
+    }
+
+    private Observable<T> VehiclePackets<T>() where T : MavlinkMessage => m_Router.OnRxMessage
+        .OfType<IProtocolMessage, T>()
+        .Where(packet => packet.SystemId == m_Vehicle.Identity.Target.SystemId && packet.ComponentId == m_Vehicle.Identity.Target.ComponentId);
+
+    bool m_TelemetryRequested;
+
+    private async Task RequestTelemetry()
+    {
+        var periodMks = m_Settings.TelemetryPeriodMs * 1000;
+        await RequestMessageInterval(AttitudeQuaternionPacket.MessageId, periodMks);
+        await RequestMessageInterval(LocalPositionNedPacket.MessageId, periodMks);
+        m_TelemetryRequested = true;
+    }
+
+    private async Task ResetTelemetry()
+    {
+        await RequestMessageInterval(AttitudeQuaternionPacket.MessageId, 0);
+        await RequestMessageInterval(LocalPositionNedPacket.MessageId, 0);
+    }
+
+    private async Task RequestMessageInterval(int messageId, int periodMks)
+    {
+        var packet = new CommandLongPacket
+        {
+            SystemId = m_Settings.SystemId,
+            ComponentId = m_Settings.ComponentId,
+            Sequence = m_Sequence.GetNextSequenceNumber(),
+            Payload =
+            {
+                TargetSystem = m_Vehicle.Identity.Target.SystemId,
+                TargetComponent = m_Vehicle.Identity.Target.ComponentId,
+                Command = MavCmd.MavCmdSetMessageInterval,
+                Param1 = messageId,
+                Param2 = periodMks
+            }
+        };
+        await m_Router.Send(packet);
     }
 
     public double? AngleOfAttack { get; private set; }
@@ -206,6 +262,15 @@ sealed class MavlinkPilot : IDisposable
                 .FirstAsync();
             _ = Release();
             releasedTask.Wait(TimeSpan.FromSeconds(1));
+        }
+        if (m_TelemetryRequested && m_Vehicle != null)
+        {
+            var resetTask = m_Router.Ports[0].OnTxMessage
+                .OfType<IProtocolMessage, CommandLongPacket>()
+                .Where(packet => packet.Payload.Command == MavCmd.MavCmdSetMessageInterval && packet.Payload.Param1 == LocalPositionNedPacket.MessageId && packet.Payload.Param2 == 0)
+                .FirstAsync();
+            _ = ResetTelemetry();
+            resetTask.Wait(TimeSpan.FromSeconds(1));
         }
         m_Vehicle?.Dispose();
         m_Router.Dispose();
