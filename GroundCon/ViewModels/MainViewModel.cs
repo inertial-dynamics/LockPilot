@@ -175,7 +175,7 @@ sealed class MainViewModel : Screen, IDisposable
 
     public bool IsYawRightPressed { set => _ = m_MavlinkPilot.Yaw(value ? 1 : 0); }
 
-    public async Task Release() => await m_MavlinkPilot.Release();
+    public async Task ReleaseRcOverride() => await m_MavlinkPilot.ReleaseRcOverride();
 
     private void MavlinkPilot_StatusChanged() => Dispatcher.UIThread.Post(() => NotifyOfPropertyChange(nameof(MavlinkStatus)));
 
