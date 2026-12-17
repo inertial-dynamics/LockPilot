@@ -125,7 +125,9 @@ sealed class MavlinkPilot : IDisposable
         await RequestMessageInterval(LocalPositionNedPacket.MessageId, 0);
     }
 
-    private async Task RequestMessageInterval(int messageId, int periodMks)
+    private async Task RequestMessageInterval(int messageId, int periodMks) => await SendCommand(MavCmd.MavCmdSetMessageInterval, messageId, periodMks);
+
+    private async Task SendCommand(MavCmd command, float param1 = 0, float param2 = 0)
     {
         var packet = new CommandLongPacket
         {
@@ -136,9 +138,9 @@ sealed class MavlinkPilot : IDisposable
             {
                 TargetSystem = m_Vehicle.Identity.Target.SystemId,
                 TargetComponent = m_Vehicle.Identity.Target.ComponentId,
-                Command = MavCmd.MavCmdSetMessageInterval,
-                Param1 = messageId,
-                Param2 = periodMks
+                Command = command,
+                Param1 = param1,
+                Param2 = param2
             }
         };
         await m_Router.Send(packet);
