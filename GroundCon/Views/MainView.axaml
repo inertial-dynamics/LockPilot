@@ -11,6 +11,7 @@
                 <Button Grid.Row="1" Grid.Column="2" Content="→" IsPressed="{Binding IsYawRightPressed, Mode=OneWayToSource}" Classes="stick" />
                 <Button Name="ReleaseRcOverride" Grid.Row="1" Grid.Column="1" Content="RC" Classes="stick" />
             </Grid>
+            <Button Name="ToggleArm" Content="{Binding Path=ToggleArmLabel}" Classes="command" />
             <Button Name="Capture" Content="Capture" Classes="command" />
             <Button Name="Reset" Content="Reset" Classes="command" />
             <Button Name="Quit" Content="Quit" Classes="command" />

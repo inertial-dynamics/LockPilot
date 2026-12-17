@@ -37,6 +37,7 @@ sealed class MainViewModel : Screen, IDisposable
             throw new InvalidOperationException($"Cannot open RTP receiver: {m_RtpReceiver.Error}");
         }
         m_MavlinkPilot = new(m_Settings);
+        m_MavlinkPilot.ArmedChanged += MavlinkPilot_ArmedChanged;
         m_MavlinkPilot.StatusChanged += MavlinkPilot_StatusChanged;
         m_MavlinkPilot.AngleOfAttackChanged += MavlinkPilot_AngleOfAttackChanged;
 
@@ -66,6 +67,7 @@ sealed class MainViewModel : Screen, IDisposable
         m_OverlayReader.Dispose();
         m_RtpReceiver.Dispose();
         m_ReceiveToken.Dispose();
+        m_MavlinkPilot.ArmedChanged -= MavlinkPilot_ArmedChanged;
         m_MavlinkPilot.StatusChanged -= MavlinkPilot_StatusChanged;
         m_MavlinkPilot.AngleOfAttackChanged -= MavlinkPilot_AngleOfAttackChanged;
         m_MavlinkPilot.Dispose();
@@ -178,6 +180,12 @@ sealed class MainViewModel : Screen, IDisposable
     public bool IsYawRightPressed { set => _ = m_MavlinkPilot.Yaw(value ? 1 : 0); }
 
     public async Task ReleaseRcOverride() => await m_MavlinkPilot.ReleaseRcOverride();
+
+    public async Task ToggleArm() => await m_MavlinkPilot.ToggleArm();
+
+    public string ToggleArmLabel => m_MavlinkPilot.IsArmed ? "Disarm" : "Arm";
+
+    private void MavlinkPilot_ArmedChanged() => Dispatcher.UIThread.Post(() => NotifyOfPropertyChange(nameof(ToggleArmLabel)));
 
     private void MavlinkPilot_StatusChanged() => Dispatcher.UIThread.Post(() => NotifyOfPropertyChange(nameof(MavlinkStatus)));
 
