@@ -1,3 +1,4 @@
+using Asv.Mavlink.Common;
 using Avalonia;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
@@ -19,6 +20,7 @@ sealed class MainViewModel : Screen, IDisposable
     readonly OverlayReader m_OverlayReader;
     readonly GstRtpReceiver m_RtpReceiver;
     readonly MavlinkPilot m_MavlinkPilot;
+    readonly DispatcherTimer m_StatusTextTimer;
     readonly Task m_OverlayTask;
     readonly Task m_RtpTask;
 
@@ -41,6 +43,10 @@ sealed class MainViewModel : Screen, IDisposable
         m_MavlinkPilot.StatusChanged += MavlinkPilot_StatusChanged;
         m_MavlinkPilot.PositionChanged += MavlinkPilot_PositionChanged;
         m_MavlinkPilot.AngleOfAttackChanged += MavlinkPilot_AngleOfAttackChanged;
+        m_MavlinkPilot.StatusTextReceived += MavlinkPilot_StatusTextReceived;
+
+        m_StatusTextTimer = new() { Interval = TimeSpan.FromMilliseconds(m_Settings.StatusTextDisplayMs) };
+        m_StatusTextTimer.Tick += StatusTextTimer_Tick;
 
         m_OverlayTask = Task.Run(ReceiveOverlay);
         m_RtpTask = Task.Run(ReceiveRtp);
@@ -72,7 +78,11 @@ sealed class MainViewModel : Screen, IDisposable
         m_MavlinkPilot.StatusChanged -= MavlinkPilot_StatusChanged;
         m_MavlinkPilot.PositionChanged -= MavlinkPilot_PositionChanged;
         m_MavlinkPilot.AngleOfAttackChanged -= MavlinkPilot_AngleOfAttackChanged;
+        m_MavlinkPilot.StatusTextReceived -= MavlinkPilot_StatusTextReceived;
         m_MavlinkPilot.Dispose();
+
+        m_StatusTextTimer.Stop();
+        m_StatusTextTimer.Tick -= StatusTextTimer_Tick;
 
         m_Disposed = true;
     }
@@ -211,6 +221,51 @@ sealed class MainViewModel : Screen, IDisposable
     public string AngleOfAttackLabel => $"AoA: {m_MavlinkPilot.AngleOfAttack?.ToString("F1") ?? "—"}°";
 
     private void MavlinkPilot_AngleOfAttackChanged() => Dispatcher.UIThread.Post(() => NotifyOfPropertyChange(nameof(AngleOfAttackLabel)));
+
+    string m_StatusText;
+
+    public string StatusText
+    {
+        get => m_StatusText;
+        private set
+        {
+            if (Set(ref m_StatusText, value))
+            {
+                NotifyOfPropertyChange(nameof(HasStatusText));
+            }
+        }
+    }
+
+    public bool HasStatusText => StatusText != null;
+
+    IBrush m_StatusTextBrush = Brushes.LightGray;
+
+    public IBrush StatusTextBrush
+    {
+        get => m_StatusTextBrush;
+        private set => Set(ref m_StatusTextBrush, value);
+    }
+
+    private void MavlinkPilot_StatusTextReceived(string text, MavSeverity severity) => Dispatcher.UIThread.Post(() =>
+    {
+        StatusText = text;
+        StatusTextBrush = severity switch
+        {
+            <= MavSeverity.MavSeverityError => Brushes.Red,
+            MavSeverity.MavSeverityWarning => Brushes.Yellow,
+            _ => Brushes.LightGray
+        };
+
+        m_StatusTextTimer.Stop();
+        m_StatusTextTimer.Start();
+    });
+
+    private void StatusTextTimer_Tick(object sender, EventArgs e)
+    {
+        StatusText = null;
+
+        m_StatusTextTimer.Stop();
+    }
 
     string m_YoloElapsedLabel;
 

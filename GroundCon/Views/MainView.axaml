@@ -44,6 +44,8 @@
                 <TextBlock HorizontalAlignment="Right" Text="{Binding Path=YoloElapsedLabel}" Foreground="{Binding Path=TrackerStateBrush}" IsVisible="{Binding Path=HasYoloElapsedLabel}" />
                 <TextBlock HorizontalAlignment="Right" Text="{Binding Path=TargetLabel}" Foreground="Lime" IsVisible="{Binding Path=HasTargetLabel}" />
             </StackPanel>
+            <TextBlock Margin="10" HorizontalAlignment="Center" VerticalAlignment="Bottom" Text="{Binding Path=StatusText}" Foreground="{Binding Path=StatusTextBrush}"
+                       IsVisible="{Binding Path=HasStatusText}" />
         </Grid>
     </DockPanel>
 </Window>
