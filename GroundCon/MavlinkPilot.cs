@@ -205,13 +205,16 @@ sealed class MavlinkPilot : IDisposable
 
     public event Action StatusChanged;
 
-    public async Task Pitch(int direction) => await Move(Math.Sign(direction), null, direction != 0);
+    public async Task Pitch(int direction) => await Move(Math.Sign(direction), null, null, direction != 0);
 
-    public async Task Yaw(int direction) => await Move(null, Math.Sign(direction), direction != 0);
+    public async Task Yaw(int direction) => await Move(null, Math.Sign(direction), null, direction != 0);
+
+    public async Task Throttle(int direction) => await Move(null, null, Math.Sign(direction), direction != 0);
 
     readonly AsyncLock m_Lock = new();
     int m_Pitch;
     int m_Yaw;
+    int m_Throttle;
     bool m_RcOverriding;
 
     public async Task ReleaseRcOverride()
@@ -220,12 +223,13 @@ sealed class MavlinkPilot : IDisposable
         {
             m_Pitch = 0;
             m_Yaw = 0;
+            m_Throttle = 0;
             m_RcOverriding = false;
-            await SendRcOverride(0, 0);
+            await SendRcOverride(0, 0, 0);
         }
     }
 
-    private async Task Move(int? pitch, int? yaw, bool engage)
+    private async Task Move(int? pitch, int? yaw, int? throttle, bool engage)
     {
         using (await m_Lock.LockAsync())
         {
@@ -233,6 +237,7 @@ sealed class MavlinkPilot : IDisposable
             {
                 m_Pitch = pitch ?? m_Pitch;
                 m_Yaw = yaw ?? m_Yaw;
+                m_Throttle = throttle ?? m_Throttle;
                 m_RcOverriding = true;
                 await SendSticks();
             }
@@ -250,9 +255,10 @@ sealed class MavlinkPilot : IDisposable
         }
     }
 
-    private async Task SendSticks() => await SendRcOverride((ushort)(1500 + m_Pitch * m_Settings.PitchStickPwm), (ushort)(1500 + m_Yaw * m_Settings.YawStickPwm));
+    private async Task SendSticks() => await SendRcOverride((ushort)(1500 + m_Pitch * m_Settings.PitchStickPwm), (ushort)(1500 + m_Yaw * m_Settings.YawStickPwm),
+        (ushort)(1500 + m_Throttle * m_Settings.ThrottleStickPwm));
 
-    private async Task SendRcOverride(ushort pitchPwm, ushort yawPwm)
+    private async Task SendRcOverride(ushort pitchPwm, ushort yawPwm, ushort throttlePwm)
     {
         if (m_Vehicle == null)
         {
@@ -270,7 +276,7 @@ sealed class MavlinkPilot : IDisposable
                 TargetComponent = m_Vehicle.Identity.Target.ComponentId,
                 Chan1Raw = ushort.MaxValue,
                 Chan2Raw = pitchPwm,
-                Chan3Raw = 1500,
+                Chan3Raw = throttlePwm,
                 Chan4Raw = yawPwm,
                 Chan5Raw = ushort.MaxValue,
                 Chan6Raw = ushort.MaxValue,

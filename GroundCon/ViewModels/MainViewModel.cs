@@ -179,6 +179,10 @@ sealed class MainViewModel : Screen, IDisposable
 
     public bool IsYawRightPressed { set => _ = m_MavlinkPilot.Yaw(value ? 1 : 0); }
 
+    public bool IsThrottleUpPressed { set => _ = m_MavlinkPilot.Throttle(value ? 1 : 0); }
+
+    public bool IsThrottleDownPressed { set => _ = m_MavlinkPilot.Throttle(value ? -1 : 0); }
+
     public async Task ReleaseRcOverride() => await m_MavlinkPilot.ReleaseRcOverride();
 
     public async Task ToggleArm() => await m_MavlinkPilot.ToggleArm();

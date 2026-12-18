@@ -9,6 +9,8 @@
                 <Button Grid.Row="2" Grid.Column="1" Content="↓" IsPressed="{Binding Path=IsPitchDownPressed, Mode=OneWayToSource}" Classes="stick" />
                 <Button Grid.Row="1" Grid.Column="0" Content="←" IsPressed="{Binding Path=IsYawLeftPressed, Mode=OneWayToSource}" Classes="stick" />
                 <Button Grid.Row="1" Grid.Column="2" Content="→" IsPressed="{Binding Path=IsYawRightPressed, Mode=OneWayToSource}" Classes="stick" />
+                <Button Grid.Row="0" Grid.Column="2" Content="⇑" IsPressed="{Binding Path=IsThrottleUpPressed, Mode=OneWayToSource}" Classes="stick" />
+                <Button Grid.Row="2" Grid.Column="2" Content="⇓" IsPressed="{Binding Path=IsThrottleDownPressed, Mode=OneWayToSource}" Classes="stick" />
                 <Button Name="ReleaseRcOverride" Grid.Row="1" Grid.Column="1" Content="RC" Classes="stick" />
             </Grid>
             <Button Name="ToggleArm" Content="{Binding Path=ToggleArmLabel}" Classes="command" />

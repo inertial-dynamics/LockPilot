@@ -37,6 +37,8 @@ class AppSettings
 
         public required int YawStickPwm { get; init; }
 
+        public required int ThrottleStickPwm { get; init; }
+
         public required int SendPeriodMs { get; init; }
 
         public required int TelemetryPeriodMs { get; init; }
