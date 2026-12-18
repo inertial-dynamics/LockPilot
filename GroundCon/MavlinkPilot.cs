@@ -128,7 +128,19 @@ sealed class MavlinkPilot : IDisposable
                 AngleOfAttackChanged?.Invoke();
             })
             .AddTo(m_Subscriptions);
+
+        var statusTexts = VehiclePackets<StatustextPacket>().Select(packet => packet.Payload);
+        statusTexts
+            .Subscribe(statusText =>
+            {
+                var text = new string(statusText.Text);
+                text = text.TrimEnd('\0');
+                StatusTextReceived?.Invoke(text, statusText.Severity);
+            })
+            .AddTo(m_Subscriptions);
     }
+
+    public event Action<string, MavSeverity> StatusTextReceived;
 
     private Observable<T> VehiclePackets<T>() where T : MavlinkMessage => m_Router.OnRxMessage
         .OfType<IProtocolMessage, T>()
