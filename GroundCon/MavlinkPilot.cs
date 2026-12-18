@@ -107,8 +107,18 @@ sealed class MavlinkPilot : IDisposable
             })
             .AddTo(m_Subscriptions);
 
-        var attitudePackets = VehiclePackets<AttitudeQuaternionPacket>().Select(packet => packet.Payload);
         var positionPackets = VehiclePackets<LocalPositionNedPacket>().Select(packet => packet.Payload);
+        positionPackets
+            .Subscribe(position =>
+            {
+                Altitude = -position.Z;
+                GroundSpeed = Math.Sqrt(position.Vx * position.Vx + position.Vy * position.Vy);
+                VerticalSpeed = -position.Vz;
+                PositionChanged?.Invoke();
+            })
+            .AddTo(m_Subscriptions);
+
+        var attitudePackets = VehiclePackets<AttitudeQuaternionPacket>().Select(packet => packet.Payload);
         attitudePackets
             .CombineLatest(positionPackets, (attitude, position) => FlightAngles.AngleOfAttack(attitude.Q1, attitude.Q2, attitude.Q3, attitude.Q4, position.Vx, position.Vy, position.Vz,
                 m_Settings.MinAngleOfAttackSpeed))
@@ -174,6 +184,14 @@ sealed class MavlinkPilot : IDisposable
         };
         await m_Router.Send(packet);
     }
+
+    public double? Altitude { get; private set; }
+
+    public double? GroundSpeed { get; private set; }
+
+    public double? VerticalSpeed { get; private set; }
+
+    public event Action PositionChanged;
 
     public double? AngleOfAttack { get; private set; }
 

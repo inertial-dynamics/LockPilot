@@ -33,6 +33,9 @@
             </LayoutTransformControl>
             <StackPanel Margin="10" HorizontalAlignment="Left">
                 <TextBlock Text="{Binding Path=MavlinkStatus}" Foreground="LightGray" />
+                <TextBlock Text="{Binding Path=AltitudeLabel}" Foreground="LightGray" />
+                <TextBlock Text="{Binding Path=GroundSpeedLabel}" Foreground="LightGray" />
+                <TextBlock Text="{Binding Path=VerticalSpeedLabel}" Foreground="LightGray" />
                 <TextBlock Text="{Binding Path=AngleOfAttackLabel}" Foreground="LightGray" />
             </StackPanel>
             <StackPanel Margin="10" HorizontalAlignment="Right">

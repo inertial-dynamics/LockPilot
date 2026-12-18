@@ -39,6 +39,7 @@ sealed class MainViewModel : Screen, IDisposable
         m_MavlinkPilot = new(m_Settings);
         m_MavlinkPilot.IsArmedChanged += MavlinkPilot_IsArmedChanged;
         m_MavlinkPilot.StatusChanged += MavlinkPilot_StatusChanged;
+        m_MavlinkPilot.PositionChanged += MavlinkPilot_PositionChanged;
         m_MavlinkPilot.AngleOfAttackChanged += MavlinkPilot_AngleOfAttackChanged;
 
         m_OverlayTask = Task.Run(ReceiveOverlay);
@@ -69,6 +70,7 @@ sealed class MainViewModel : Screen, IDisposable
         m_ReceiveToken.Dispose();
         m_MavlinkPilot.IsArmedChanged -= MavlinkPilot_IsArmedChanged;
         m_MavlinkPilot.StatusChanged -= MavlinkPilot_StatusChanged;
+        m_MavlinkPilot.PositionChanged -= MavlinkPilot_PositionChanged;
         m_MavlinkPilot.AngleOfAttackChanged -= MavlinkPilot_AngleOfAttackChanged;
         m_MavlinkPilot.Dispose();
 
@@ -192,6 +194,19 @@ sealed class MainViewModel : Screen, IDisposable
     private void MavlinkPilot_IsArmedChanged() => Dispatcher.UIThread.Post(() => NotifyOfPropertyChange(nameof(ToggleArmLabel)));
 
     private void MavlinkPilot_StatusChanged() => Dispatcher.UIThread.Post(() => NotifyOfPropertyChange(nameof(MavlinkStatus)));
+
+    public string AltitudeLabel => $"Alt: {m_MavlinkPilot.Altitude?.ToString("F1") ?? "—"} m";
+
+    public string GroundSpeedLabel => $"GS: {m_MavlinkPilot.GroundSpeed?.ToString("F1") ?? "—"} m/s";
+
+    public string VerticalSpeedLabel => $"VS: {m_MavlinkPilot.VerticalSpeed?.ToString("+0.0;-0.0;0.0") ?? "—"} m/s";
+
+    private void MavlinkPilot_PositionChanged() => Dispatcher.UIThread.Post(() =>
+    {
+        NotifyOfPropertyChange(nameof(AltitudeLabel));
+        NotifyOfPropertyChange(nameof(GroundSpeedLabel));
+        NotifyOfPropertyChange(nameof(VerticalSpeedLabel));
+    });
 
     public string AngleOfAttackLabel => $"AoA: {m_MavlinkPilot.AngleOfAttack?.ToString("F1") ?? "—"}°";
 
