@@ -12,11 +12,11 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="GstSharp.Net.App" Version="1.28.17" />
+    <PackageReference Include="GstSharp.Net.App" Version="1.28.18" />
     <PackageReference Include="NetMQ" Version="4.0.4.5" />
-    <PackageReference Include="OpenCvSharp4" Version="4.13.0.20261107" />
-    <PackageReference Include="OpenCvSharp4.runtime.win" Version="4.13.0.20261107" />
-    <PackageReference Include="OpenCvSharp4.runtime.linux-arm64" Version="4.13.0.20261107" />
+    <PackageReference Include="OpenCvSharp4" Version="4.14.0.20261127" />
+    <PackageReference Include="OpenCvSharp4.runtime.win" Version="4.14.0.20261127" />
+    <PackageReference Include="OpenCvSharp4.runtime.linux-arm64" Version="4.14.0.20261127" />
     <PackageReference Include="YoloSharp" Version="6.1.1" />
   </ItemGroup>
 
