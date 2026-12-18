@@ -107,8 +107,8 @@ sealed class MavlinkPilot : IDisposable
             })
             .AddTo(m_Subscriptions);
 
-        var positionPackets = VehiclePackets<LocalPositionNedPacket>().Select(packet => packet.Payload);
-        positionPackets
+        var positions = VehiclePackets<LocalPositionNedPacket>().Select(packet => packet.Payload);
+        positions
             .Subscribe(position =>
             {
                 Altitude = -position.Z;
@@ -118,9 +118,9 @@ sealed class MavlinkPilot : IDisposable
             })
             .AddTo(m_Subscriptions);
 
-        var attitudePackets = VehiclePackets<AttitudeQuaternionPacket>().Select(packet => packet.Payload);
-        attitudePackets
-            .CombineLatest(positionPackets, (attitude, position) => FlightAngles.AngleOfAttack(attitude.Q1, attitude.Q2, attitude.Q3, attitude.Q4, position.Vx, position.Vy, position.Vz,
+        var attitudes = VehiclePackets<AttitudeQuaternionPacket>().Select(packet => packet.Payload);
+        attitudes
+            .CombineLatest(positions, (attitude, position) => FlightAngles.AngleOfAttack(attitude.Q1, attitude.Q2, attitude.Q3, attitude.Q4, position.Vx, position.Vy, position.Vz,
                 m_Settings.MinAngleOfAttackSpeed))
             .Subscribe(angle =>
             {
