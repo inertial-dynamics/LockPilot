@@ -12,6 +12,8 @@ class AppSettings
 
     public required int RtpPort { get; init; }
 
+    public required int StatusTextDisplayMs { get; init; }
+
     public required LockPilotSettings LockPilot { get; init; }
 
     public required MavlinkSettings Mavlink { get; init; }
