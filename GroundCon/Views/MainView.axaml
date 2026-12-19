@@ -13,10 +13,12 @@
                 <Button Grid.Row="2" Grid.Column="2" Content="⇓" IsPressed="{Binding Path=IsThrottleDownPressed, Mode=OneWayToSource}" Classes="stick" />
                 <Button Name="ReleaseRcOverride" Grid.Row="1" Grid.Column="1" Content="RC" Classes="stick" />
             </Grid>
-            <Button Name="ToggleArm" Content="{Binding Path=ToggleArmLabel}" Classes="command" />
-            <Button Name="Capture" Content="Capture" Classes="command" />
-            <Button Name="Reset" Content="Reset" Classes="command" />
-            <Button Name="Quit" Content="Quit" Classes="command" />
+            <UniformGrid Columns="2" RowSpacing="4" ColumnSpacing="4">
+                <Button Name="ToggleArm" Content="{Binding Path=ToggleArmLabel}" Classes="command" />
+                <Button Name="Capture" Content="Capture" Classes="command" />
+                <Button Name="Reset" Content="Reset" Classes="command" />
+                <Button Name="Quit" Content="Quit" Classes="command" />
+            </UniformGrid>
         </StackPanel>
         <Grid Background="Black">
             <Image Name="Video" Source="{Binding Path=FrameBitmap}" SizeChanged="OnVideoSizeChanged" />

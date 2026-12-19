@@ -5,8 +5,8 @@
     <Application.Styles>
         <FluentTheme />
         <Style Selector="Button.command">
-            <Setter Property="Width" Value="200" />
-            <Setter Property="Height" Value="200" />
+            <Setter Property="Width" Value="98" />
+            <Setter Property="Height" Value="98" />
             <Setter Property="HorizontalContentAlignment" Value="Center" />
             <Setter Property="VerticalContentAlignment" Value="Center" />
         </Style>
