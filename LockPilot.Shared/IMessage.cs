@@ -2,8 +2,9 @@ using MessagePack;
 
 namespace LockPilot.Shared;
 
-[Union(0, typeof(CommandMessage))]
-[Union(1, typeof(CaptureSetupMessage))]
+[MessagePackObject]
+[UnionTag<CommandMessage>(0)]
+[UnionTag<CaptureSetupMessage>(1)]
 public interface IMessage
 {
     public static byte[] Serialize(IMessage command) => MessagePackSerializer.Serialize(command);
