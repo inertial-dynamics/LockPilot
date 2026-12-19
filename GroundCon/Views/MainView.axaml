@@ -1,9 +1,19 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         x:Class="GroundCon.Views.MainView"
-        Title="GroundCon" MinWidth="800" MinHeight="600" WindowStartupLocation="CenterScreen" FontSize="20">
+        Title="GroundCon" MinWidth="1050" MinHeight="850" WindowStartupLocation="CenterScreen" FontSize="20">
     <DockPanel>
         <StackPanel DockPanel.Dock="Right" Margin="10" Spacing="10">
+            <Grid RowDefinitions="Auto,Auto,Auto" ColumnDefinitions="Auto,Auto,Auto" RowSpacing="4" ColumnSpacing="4">
+                <Button Grid.Row="0" Grid.Column="1" Content="↑" IsPressed="{Binding Path=IsPitchUpPressed, Mode=OneWayToSource}" Classes="stick" />
+                <Button Grid.Row="2" Grid.Column="1" Content="↓" IsPressed="{Binding Path=IsPitchDownPressed, Mode=OneWayToSource}" Classes="stick" />
+                <Button Grid.Row="1" Grid.Column="0" Content="←" IsPressed="{Binding Path=IsYawLeftPressed, Mode=OneWayToSource}" Classes="stick" />
+                <Button Grid.Row="1" Grid.Column="2" Content="→" IsPressed="{Binding Path=IsYawRightPressed, Mode=OneWayToSource}" Classes="stick" />
+                <Button Grid.Row="0" Grid.Column="2" Content="⇑" IsPressed="{Binding Path=IsThrottleUpPressed, Mode=OneWayToSource}" Classes="stick" />
+                <Button Grid.Row="2" Grid.Column="2" Content="⇓" IsPressed="{Binding Path=IsThrottleDownPressed, Mode=OneWayToSource}" Classes="stick" />
+                <Button Name="ReleaseRcOverride" Grid.Row="1" Grid.Column="1" Content="RC" Classes="stick" />
+            </Grid>
+            <Button Name="ToggleArm" Content="{Binding Path=ToggleArmLabel}" Classes="command" />
             <Button Name="Capture" Content="Capture" Classes="command" />
             <Button Name="Reset" Content="Reset" Classes="command" />
             <Button Name="Quit" Content="Quit" Classes="command" />
@@ -22,13 +32,20 @@
                 </Canvas>
             </LayoutTransformControl>
             <StackPanel Margin="10" HorizontalAlignment="Left">
-                <TextBlock Text="{Binding Path=FpsLabel}" Foreground="LightGray" />
-                <TextBlock Text="{Binding Path=TrackerState}" Foreground="{Binding Path=TrackerStateBrush}" />
-                <TextBlock Text="{Binding Path=YoloElapsedLabel}" Foreground="{Binding Path=TrackerStateBrush}" IsVisible="{Binding Path=HasYoloElapsedLabel}" />
+                <TextBlock Text="{Binding Path=MavlinkStatus}" Foreground="LightGray" />
+                <TextBlock Text="{Binding Path=AltitudeLabel}" Foreground="LightGray" />
+                <TextBlock Text="{Binding Path=GroundSpeedLabel}" Foreground="LightGray" />
+                <TextBlock Text="{Binding Path=VerticalSpeedLabel}" Foreground="LightGray" />
+                <TextBlock Text="{Binding Path=AngleOfAttackLabel}" Foreground="LightGray" />
             </StackPanel>
             <StackPanel Margin="10" HorizontalAlignment="Right">
-                <TextBlock Text="{Binding Path=TargetLabel}" Foreground="Lime" IsVisible="{Binding Path=HasTargetLabel}" />
+                <TextBlock HorizontalAlignment="Right" Text="{Binding Path=FpsLabel}" Foreground="LightGray" />
+                <TextBlock HorizontalAlignment="Right" Text="{Binding Path=TrackerState}" Foreground="{Binding Path=TrackerStateBrush}" />
+                <TextBlock HorizontalAlignment="Right" Text="{Binding Path=YoloElapsedLabel}" Foreground="{Binding Path=TrackerStateBrush}" IsVisible="{Binding Path=HasYoloElapsedLabel}" />
+                <TextBlock HorizontalAlignment="Right" Text="{Binding Path=TargetLabel}" Foreground="Lime" IsVisible="{Binding Path=HasTargetLabel}" />
             </StackPanel>
+            <TextBlock Margin="10" HorizontalAlignment="Center" VerticalAlignment="Bottom" Text="{Binding Path=StatusText}" Foreground="{Binding Path=StatusTextBrush}"
+                       IsVisible="{Binding Path=HasStatusText}" />
         </Grid>
     </DockPanel>
 </Window>

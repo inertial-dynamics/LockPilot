@@ -12,7 +12,11 @@ class AppSettings
 
     public required int RtpPort { get; init; }
 
+    public required int StatusTextDisplayMs { get; init; }
+
     public required LockPilotSettings LockPilot { get; init; }
+
+    public required MavlinkSettings Mavlink { get; init; }
 
     public static AppSettings Load(string path) => JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(path));
 
@@ -21,5 +25,26 @@ class AppSettings
         public required string Host { get; init; }
 
         public required int CommandPort { get; init; }
+    }
+
+    public class MavlinkSettings
+    {
+        public required int Port { get; init; }
+
+        public required byte SystemId { get; init; }
+
+        public required byte ComponentId { get; init; }
+
+        public required int PitchStickPwm { get; init; }
+
+        public required int YawStickPwm { get; init; }
+
+        public required int ThrottleStickPwm { get; init; }
+
+        public required int SendPeriodMs { get; init; }
+
+        public required int TelemetryPeriodMs { get; init; }
+
+        public required float MinAngleOfAttackSpeed { get; init; }
     }
 }
