@@ -360,8 +360,10 @@ sealed class MainViewModel : Screen, IDisposable
 
     private void SendCaptureSetup() => m_CommandClient.Send(new CaptureSetupMessage
     {
-        AimWidth = m_Settings.AimWidth,
-        AimHeight = m_Settings.AimHeight
+        AimX = (int)Math.Round(AimLeft),
+        AimY = (int)Math.Round(AimTop),
+        AimWidth = AimWidth,
+        AimHeight = AimHeight
     });
 
     private void Send(Command command) => m_CommandClient.Send(new CommandMessage { Command = command });
