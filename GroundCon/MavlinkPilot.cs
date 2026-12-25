@@ -257,6 +257,7 @@ sealed class MavlinkPilot : IDisposable
     {
         using (await m_Lock.LockAsync())
         {
+            IncrementValue(ref m_Pitch, direction, m_Settings.PitchStep, m_Settings.MaxPitchChange);
             await EngageSticks();
         }
     }
@@ -265,6 +266,7 @@ sealed class MavlinkPilot : IDisposable
     {
         using (await m_Lock.LockAsync())
         {
+            IncrementValue(ref m_Yaw, direction, m_Settings.YawStep, m_Settings.MaxYawChange);
             await EngageSticks();
         }
     }
@@ -273,15 +275,24 @@ sealed class MavlinkPilot : IDisposable
     {
         using (await m_Lock.LockAsync())
         {
+            IncrementValue(ref m_Throttle, direction, m_Settings.ThrottleStep, m_Settings.MaxThrottleChange);
             await EngageSticks();
         }
     }
+
+    private static void IncrementValue(ref int value, int direction, int step, int max) => value = Math.Clamp(value + Math.Sign(direction) * step, -max, max);
 
     readonly AsyncLock m_Lock = new();
     int m_Pitch;
     int m_Yaw;
     int m_Throttle;
     bool m_RcOverriding;
+
+    public int? PitchOffset => m_RcOverriding ? m_Pitch : null;
+
+    public int? YawOffset => m_RcOverriding ? m_Yaw : null;
+
+    public int? ThrottleOffset => m_RcOverriding ? m_Throttle : null;
 
     public async Task ReleaseRcOverride()
     {
@@ -316,8 +327,7 @@ sealed class MavlinkPilot : IDisposable
         }
     }
 
-    private async Task SendSticks() => await SendRcOverride((ushort)(1500 + m_Pitch * m_Settings.MaxPitchChange), (ushort)(1500 + m_Yaw * m_Settings.MaxYawChange),
-        (ushort)(1500 + m_Throttle * m_Settings.MaxThrottleChange));
+    private async Task SendSticks() => await SendRcOverride((ushort)(1500 + m_Pitch), (ushort)(1500 + m_Yaw), (ushort)(1500 + m_Throttle));
 
     private async Task SendRcOverride(ushort pitchPwm, ushort yawPwm, ushort throttlePwm)
     {
