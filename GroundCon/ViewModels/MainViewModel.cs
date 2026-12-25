@@ -42,6 +42,7 @@ sealed class MainViewModel : Screen, IDisposable
         m_MavlinkPilot.IsArmedChanged += MavlinkPilot_IsArmedChanged;
         m_MavlinkPilot.StatusChanged += MavlinkPilot_StatusChanged;
         m_MavlinkPilot.PositionChanged += MavlinkPilot_PositionChanged;
+        m_MavlinkPilot.VfrHudChanged += MavlinkPilot_VfrHudChanged;
         m_MavlinkPilot.AngleOfAttackChanged += MavlinkPilot_AngleOfAttackChanged;
         m_MavlinkPilot.StatusTextReceived += MavlinkPilot_StatusTextReceived;
 
@@ -77,6 +78,7 @@ sealed class MainViewModel : Screen, IDisposable
         m_MavlinkPilot.IsArmedChanged -= MavlinkPilot_IsArmedChanged;
         m_MavlinkPilot.StatusChanged -= MavlinkPilot_StatusChanged;
         m_MavlinkPilot.PositionChanged -= MavlinkPilot_PositionChanged;
+        m_MavlinkPilot.VfrHudChanged -= MavlinkPilot_VfrHudChanged;
         m_MavlinkPilot.AngleOfAttackChanged -= MavlinkPilot_AngleOfAttackChanged;
         m_MavlinkPilot.StatusTextReceived -= MavlinkPilot_StatusTextReceived;
         m_MavlinkPilot.Dispose();
@@ -207,15 +209,22 @@ sealed class MainViewModel : Screen, IDisposable
 
     public string AltitudeLabel => $"Alt: {m_MavlinkPilot.Altitude?.ToString("F1") ?? "—"} m";
 
+    private void MavlinkPilot_PositionChanged() => Dispatcher.UIThread.Post(() => NotifyOfPropertyChange(nameof(AltitudeLabel)));
+
+    public string AirSpeedLabel => $"AS: {m_MavlinkPilot.AirSpeed?.ToString("F1") ?? "—"} m/s";
+
     public string GroundSpeedLabel => $"GS: {m_MavlinkPilot.GroundSpeed?.ToString("F1") ?? "—"} m/s";
 
     public string VerticalSpeedLabel => $"VS: {m_MavlinkPilot.VerticalSpeed?.ToString("+0.0;-0.0;0.0") ?? "—"} m/s";
 
-    private void MavlinkPilot_PositionChanged() => Dispatcher.UIThread.Post(() =>
+    public string ThrottleLabel => $"Thr: {m_MavlinkPilot.ThrottlePercent?.ToString() ?? "—"}%";
+
+    private void MavlinkPilot_VfrHudChanged() => Dispatcher.UIThread.Post(() =>
     {
-        NotifyOfPropertyChange(nameof(AltitudeLabel));
+        NotifyOfPropertyChange(nameof(AirSpeedLabel));
         NotifyOfPropertyChange(nameof(GroundSpeedLabel));
         NotifyOfPropertyChange(nameof(VerticalSpeedLabel));
+        NotifyOfPropertyChange(nameof(ThrottleLabel));
     });
 
     public string AngleOfAttackLabel => $"AoA: {m_MavlinkPilot.AngleOfAttack?.ToString("F1") ?? "—"}°";
