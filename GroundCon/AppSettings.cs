@@ -37,9 +37,15 @@ class AppSettings
 
         public required int MaxPitchChange { get; init; }
 
+        public required int PitchStep { get; init; }
+
         public required int MaxYawChange { get; init; }
 
+        public required int YawStep { get; init; }
+
         public required int MaxThrottleChange { get; init; }
+
+        public required int ThrottleStep { get; init; }
 
         public required int SendPeriodMs { get; init; }
 
