@@ -35,11 +35,11 @@ class AppSettings
 
         public required byte ComponentId { get; init; }
 
-        public required int PitchStickPwm { get; init; }
+        public required int MaxPitchChange { get; init; }
 
-        public required int YawStickPwm { get; init; }
+        public required int MaxYawChange { get; init; }
 
-        public required int ThrottleStickPwm { get; init; }
+        public required int MaxThrottleChange { get; init; }
 
         public required int SendPeriodMs { get; init; }
 

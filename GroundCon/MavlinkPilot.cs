@@ -303,8 +303,8 @@ sealed class MavlinkPilot : IDisposable
         }
     }
 
-    private async Task SendSticks() => await SendRcOverride((ushort)(1500 + m_Pitch * m_Settings.PitchStickPwm), (ushort)(1500 + m_Yaw * m_Settings.YawStickPwm),
-        (ushort)(1500 + m_Throttle * m_Settings.ThrottleStickPwm));
+    private async Task SendSticks() => await SendRcOverride((ushort)(1500 + m_Pitch * m_Settings.MaxPitchChange), (ushort)(1500 + m_Yaw * m_Settings.MaxYawChange),
+        (ushort)(1500 + m_Throttle * m_Settings.MaxThrottleChange));
 
     private async Task SendRcOverride(ushort pitchPwm, ushort yawPwm, ushort throttlePwm)
     {
