@@ -33,7 +33,7 @@
                                Stroke="Lime" StrokeThickness="{Binding Path=OverlayStrokeThickness}" IsVisible="{Binding Path=IsTracking}" />
                 </Canvas>
             </LayoutTransformControl>
-            <StackPanel Margin="10" HorizontalAlignment="Left">
+            <StackPanel Margin="10" HorizontalAlignment="Left" VerticalAlignment="Top">
                 <TextBlock Text="{Binding Path=MavlinkStatus}" Foreground="LightGray" />
                 <TextBlock Text="{Binding Path=AltitudeLabel}" Foreground="LightGray" />
                 <TextBlock Text="{Binding Path=AirSpeedLabel}" Foreground="LightGray" />
