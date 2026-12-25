@@ -44,6 +44,7 @@ sealed class MainViewModel : Screen, IDisposable
         m_MavlinkPilot.PositionChanged += MavlinkPilot_PositionChanged;
         m_MavlinkPilot.VfrHudChanged += MavlinkPilot_VfrHudChanged;
         m_MavlinkPilot.AngleOfAttackChanged += MavlinkPilot_AngleOfAttackChanged;
+        m_MavlinkPilot.SticksChanged += MavlinkPilot_SticksChanged;
         m_MavlinkPilot.StatusTextReceived += MavlinkPilot_StatusTextReceived;
 
         m_StatusTextTimer = new() { Interval = TimeSpan.FromMilliseconds(m_Settings.StatusTextDisplayMs) };
@@ -80,6 +81,7 @@ sealed class MainViewModel : Screen, IDisposable
         m_MavlinkPilot.PositionChanged -= MavlinkPilot_PositionChanged;
         m_MavlinkPilot.VfrHudChanged -= MavlinkPilot_VfrHudChanged;
         m_MavlinkPilot.AngleOfAttackChanged -= MavlinkPilot_AngleOfAttackChanged;
+        m_MavlinkPilot.SticksChanged -= MavlinkPilot_SticksChanged;
         m_MavlinkPilot.StatusTextReceived -= MavlinkPilot_StatusTextReceived;
         m_MavlinkPilot.Dispose();
 
@@ -230,6 +232,19 @@ sealed class MainViewModel : Screen, IDisposable
     public string AngleOfAttackLabel => $"AoA: {m_MavlinkPilot.AngleOfAttack?.ToString("F1") ?? "—"}°";
 
     private void MavlinkPilot_AngleOfAttackChanged() => Dispatcher.UIThread.Post(() => NotifyOfPropertyChange(nameof(AngleOfAttackLabel)));
+
+    public string PitchStickLabel => $"🕹Pit: {m_MavlinkPilot.PitchOffset?.ToString("+0;-0;0") ?? "—"}";
+
+    public string YawStickLabel => $"🕹Yaw: {m_MavlinkPilot.YawOffset?.ToString("+0;-0;0") ?? "—"}";
+
+    public string ThrottleStickLabel => $"🕹Thr: {m_MavlinkPilot.ThrottleOffset?.ToString("+0;-0;0") ?? "—"}";
+
+    private void MavlinkPilot_SticksChanged() => Dispatcher.UIThread.Post(() =>
+    {
+        NotifyOfPropertyChange(nameof(PitchStickLabel));
+        NotifyOfPropertyChange(nameof(YawStickLabel));
+        NotifyOfPropertyChange(nameof(ThrottleStickLabel));
+    });
 
     string m_StatusText;
 

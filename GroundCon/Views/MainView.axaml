@@ -42,6 +42,11 @@
                 <TextBlock Text="{Binding Path=AngleOfAttackLabel}" Foreground="LightGray" />
                 <TextBlock Text="{Binding Path=ThrottleLabel}" Foreground="LightGray" />
             </StackPanel>
+            <StackPanel Margin="10" HorizontalAlignment="Left" VerticalAlignment="Bottom">
+                <TextBlock Text="{Binding Path=PitchStickLabel}" Foreground="LightGray" />
+                <TextBlock Text="{Binding Path=YawStickLabel}" Foreground="LightGray" />
+                <TextBlock Text="{Binding Path=ThrottleStickLabel}" Foreground="LightGray" />
+            </StackPanel>
             <StackPanel Margin="10" HorizontalAlignment="Right">
                 <TextBlock HorizontalAlignment="Right" Text="{Binding Path=FpsLabel}" Foreground="LightGray" />
                 <TextBlock HorizontalAlignment="Right" Text="{Binding Path=TrackerState}" Foreground="{Binding Path=TrackerStateBrush}" />
