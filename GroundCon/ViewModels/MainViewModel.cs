@@ -185,17 +185,17 @@ sealed class MainViewModel : Screen, IDisposable
 
     public string MavlinkStatus => $"MAVLink: {m_MavlinkPilot.Status}";
 
-    public bool IsPitchUpPressed { set => _ = m_MavlinkPilot.Pitch(value ? 1 : 0); }
+    public async Task PitchUp() => await m_MavlinkPilot.Pitch(1);
 
-    public bool IsPitchDownPressed { set => _ = m_MavlinkPilot.Pitch(value ? -1 : 0); }
+    public async Task PitchDown() => await m_MavlinkPilot.Pitch(-1);
 
-    public bool IsYawLeftPressed { set => _ = m_MavlinkPilot.Yaw(value ? -1 : 0); }
+    public async Task YawLeft() => await m_MavlinkPilot.Yaw(-1);
 
-    public bool IsYawRightPressed { set => _ = m_MavlinkPilot.Yaw(value ? 1 : 0); }
+    public async Task YawRight() => await m_MavlinkPilot.Yaw(1);
 
-    public bool IsThrottleUpPressed { set => _ = m_MavlinkPilot.Throttle(value ? 1 : 0); }
+    public async Task ThrottleUp() => await m_MavlinkPilot.Throttle(1);
 
-    public bool IsThrottleDownPressed { set => _ = m_MavlinkPilot.Throttle(value ? -1 : 0); }
+    public async Task ThrottleDown() => await m_MavlinkPilot.Throttle(-1);
 
     public async Task ReleaseRcOverride() => await m_MavlinkPilot.ReleaseRcOverride();
 
