@@ -112,9 +112,19 @@ sealed class MavlinkPilot : IDisposable
             .Subscribe(position =>
             {
                 Altitude = -position.Z;
-                GroundSpeed = Math.Sqrt(position.Vx * position.Vx + position.Vy * position.Vy);
-                VerticalSpeed = -position.Vz;
                 PositionChanged?.Invoke();
+            })
+            .AddTo(m_Subscriptions);
+
+        var huds = VehiclePackets<VfrHudPacket>().Select(packet => packet.Payload);
+        huds
+            .Subscribe(hud =>
+            {
+                AirSpeed = hud.Airspeed;
+                GroundSpeed = hud.Groundspeed;
+                VerticalSpeed = hud.Climb;
+                ThrottlePercent = hud.Throttle;
+                VfrHudChanged?.Invoke();
             })
             .AddTo(m_Subscriptions);
 
@@ -155,6 +165,7 @@ sealed class MavlinkPilot : IDisposable
         var periodMks = m_Settings.TelemetryPeriodMs * 1000;
         await RequestMessageInterval(AttitudeQuaternionPacket.MessageId, periodMks);
         await RequestMessageInterval(LocalPositionNedPacket.MessageId, periodMks);
+        await RequestMessageInterval(VfrHudPacket.MessageId, periodMks);
         m_TelemetryRequested = true;
     }
 
@@ -162,6 +173,7 @@ sealed class MavlinkPilot : IDisposable
     {
         await RequestMessageInterval(AttitudeQuaternionPacket.MessageId, 0);
         await RequestMessageInterval(LocalPositionNedPacket.MessageId, 0);
+        await RequestMessageInterval(VfrHudPacket.MessageId, 0);
     }
 
     private async Task RequestMessageInterval(int messageId, int periodMks) => await SendCommand(MavCmd.MavCmdSetMessageInterval, messageId, periodMks);
@@ -199,11 +211,17 @@ sealed class MavlinkPilot : IDisposable
 
     public double? Altitude { get; private set; }
 
+    public event Action PositionChanged;
+
+    public double? AirSpeed { get; private set; }
+
     public double? GroundSpeed { get; private set; }
 
     public double? VerticalSpeed { get; private set; }
 
-    public event Action PositionChanged;
+    public int? ThrottlePercent { get; private set; }
+
+    public event Action VfrHudChanged;
 
     public double? AngleOfAttack { get; private set; }
 
