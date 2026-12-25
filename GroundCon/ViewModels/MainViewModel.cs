@@ -97,7 +97,7 @@ sealed class MainViewModel : Screen, IDisposable
 
     public double AimLeft => (FrameWidth - AimWidth) / 2.0;
 
-    public double AimTop => (FrameHeight - AimHeight) / 2.0;
+    public double AimTop => (FrameHeight - AimHeight) / 2.0 + FlightAngles.VelocityVectorOffsetY(m_MavlinkPilot.AngleOfAttack, m_Settings.VerticalFov, FrameHeight);
 
     int m_FrameWidth;
 
@@ -231,7 +231,11 @@ sealed class MainViewModel : Screen, IDisposable
 
     public string AngleOfAttackLabel => $"AoA: {m_MavlinkPilot.AngleOfAttack?.ToString("F1") ?? "—"}°";
 
-    private void MavlinkPilot_AngleOfAttackChanged() => Dispatcher.UIThread.Post(() => NotifyOfPropertyChange(nameof(AngleOfAttackLabel)));
+    private void MavlinkPilot_AngleOfAttackChanged() => Dispatcher.UIThread.Post(() =>
+    {
+        NotifyOfPropertyChange(nameof(AngleOfAttackLabel));
+        NotifyOfPropertyChange(nameof(AimTop));
+    });
 
     public string PitchStickLabel => $"🕹Pit: {m_MavlinkPilot.PitchOffset?.ToString("+0;-0;0") ?? "—"}";
 
