@@ -21,13 +21,4 @@ static class Geometry
         var bottom = Math.Clamp((int)Math.Ceiling(maxY) + padding, 0, frameHeight);
         return Rect.FromLTRB(left, top, right, bottom);
     }
-
-    public static Rect GetCenterRect(int imageWidth, int imageHeight, int width, int height)
-    {
-        width = Math.Min(width, imageWidth);
-        height = Math.Min(height, imageHeight);
-        var x = (imageWidth - width) / 2;
-        var y = (imageHeight - height) / 2;
-        return new(x, y, width, height);
-    }
 }

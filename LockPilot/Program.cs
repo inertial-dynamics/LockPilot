@@ -39,8 +39,7 @@ try
     Console.WriteLine($"Overlay MessagePack to {settings.GroundStation.Host}:{settings.GroundStation.OverlayPort}");
     Console.WriteLine($"Commands TCP on {settings.CommandPort}");
 
-    var aimWidth = 0;
-    var aimHeight = 0;
+    var aimRect = new Rect();
     while (true)
     {
         Thread.Sleep(1);
@@ -79,9 +78,8 @@ try
 
     void HandleCaptureSetupMessage(CaptureSetupMessage captureSetupMessage)
     {
-        aimWidth = captureSetupMessage.AimWidth;
-        aimHeight = captureSetupMessage.AimHeight;
-        Console.WriteLine($"Capture setup {aimWidth}x{aimHeight}");
+        aimRect = new(captureSetupMessage.AimX, captureSetupMessage.AimY, captureSetupMessage.AimWidth, captureSetupMessage.AimHeight);
+        Console.WriteLine($"Capture setup {aimRect.X},{aimRect.Y} {aimRect.Width}x{aimRect.Height}");
     }
 
     bool HandleCommandMessage(CommandMessage commandMessage)
@@ -95,9 +93,12 @@ try
                 tracker.Reset();
                 break;
             case Command.Capture:
-                var aimRect = Geometry.GetCenterRect(image.Width, image.Height, aimWidth, aimHeight);
-                Console.WriteLine($"Capture aim {aimRect.X},{aimRect.Y} {aimRect.Width}x{aimRect.Height}");
-                tracker.Capture(image, aimRect);
+                var captureRect = aimRect.Intersect(new(0, 0, image.Width, image.Height));
+                if (captureRect.Width > 0 && captureRect.Height > 0)
+                {
+                    Console.WriteLine($"Capture {captureRect.X},{captureRect.Y} {captureRect.Width}x{captureRect.Height}");
+                    tracker.Capture(image, captureRect);
+                }
                 break;
         }
         return false;
