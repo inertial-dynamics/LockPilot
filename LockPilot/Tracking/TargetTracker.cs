@@ -11,15 +11,15 @@ class TargetTracker(AppSettings settings) : IDisposable
     readonly Stopwatch m_RelocalizeTimer = new();
     Mat m_Image;
 
-    public void Capture(Mat image, Rect aimRect)
+    public void Capture(Mat image, Rect rect)
     {
-        m_Relocalizer.LockOn(image, aimRect);
+        m_Relocalizer.LockOn(image, rect);
 
         m_Image?.Dispose();
         m_Image = image.Clone();
 
-        m_Lk.Initialize(m_Image, aimRect);
-        DetectionRect = aimRect;
+        m_Lk.Initialize(m_Image, rect);
+        DetectionRect = rect;
         m_RelocalizeTimer.Restart();
         State = TargetTrackerState.Tracking;
     }

@@ -31,20 +31,20 @@ class YoloRelocalizer : IDisposable
 
     public int? ElapsedMilliseconds { get; private set; }
 
-    public void LockOn(Mat image, Rect aimRect)
+    public void LockOn(Mat image, Rect rect)
     {
         ClassName = null;
         Confidence = 0;
 
-        var aimCenter = Center(aimRect);
+        var center = Center(rect);
         Detection bestDetection = null;
         var bestDistance = double.MaxValue;
         foreach (var detection in Detect(image))
         {
             var detectionCenter = Center(detection);
-            if (aimRect.Contains(detectionCenter))
+            if (rect.Contains(detectionCenter))
             {
-                var distance = detectionCenter.DistanceTo(aimCenter);
+                var distance = detectionCenter.DistanceTo(center);
                 if (bestDetection == null || distance < bestDistance)
                 {
                     bestDetection = detection;
