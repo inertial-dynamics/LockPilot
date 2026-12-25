@@ -253,11 +253,29 @@ sealed class MavlinkPilot : IDisposable
 
     public event Action StatusChanged;
 
-    public async Task Pitch(int direction) => await Move(Math.Sign(direction), null, null, direction != 0);
+    public async Task Pitch(int direction)
+    {
+        using (await m_Lock.LockAsync())
+        {
+            await EngageSticks();
+        }
+    }
 
-    public async Task Yaw(int direction) => await Move(null, Math.Sign(direction), null, direction != 0);
+    public async Task Yaw(int direction)
+    {
+        using (await m_Lock.LockAsync())
+        {
+            await EngageSticks();
+        }
+    }
 
-    public async Task Throttle(int direction) => await Move(null, null, Math.Sign(direction), direction != 0);
+    public async Task Throttle(int direction)
+    {
+        using (await m_Lock.LockAsync())
+        {
+            await EngageSticks();
+        }
+    }
 
     readonly AsyncLock m_Lock = new();
     int m_Pitch;
@@ -275,22 +293,17 @@ sealed class MavlinkPilot : IDisposable
             m_RcOverriding = false;
             await SendRcOverride(0, 0, 0);
         }
+        SticksChanged?.Invoke();
     }
 
-    private async Task Move(int? pitch, int? yaw, int? throttle, bool engage)
+    private async Task EngageSticks()
     {
-        using (await m_Lock.LockAsync())
-        {
-            if (engage || m_RcOverriding)
-            {
-                m_Pitch = pitch ?? m_Pitch;
-                m_Yaw = yaw ?? m_Yaw;
-                m_Throttle = throttle ?? m_Throttle;
-                m_RcOverriding = true;
-                await SendSticks();
-            }
-        }
+        m_RcOverriding = true;
+        await SendSticks();
+        SticksChanged?.Invoke();
     }
+
+    public event Action SticksChanged;
 
     private async Task RepeatRcOverride()
     {
